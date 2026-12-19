@@ -1,7 +1,7 @@
 export type Row = { id: number; cells: string[]; sent: boolean };
 export type Mode = "app" | "web";
 
-export const DEFAULT_COLS = ["Zone Name", "Given Phone", "Business Type For Copy", "Business Type", "Website", "Address"];
+export const DEFAULT_COLS = ["Business Name", "Given Phone", "Business Type For Copy", "Business Type", "Website", "Address"];
 
 export const DEFAULT_TPL = `Assalam o Alaikum! Hope you are doing well.
 
