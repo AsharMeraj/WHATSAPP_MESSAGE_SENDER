@@ -5,18 +5,19 @@ export const DEFAULT_COLS = ["Business Name", "Given Phone", "Business Type For 
 
 export const DEFAULT_TPL = `Assalam o Alaikum! Hope you are doing well.
 
-Hum ne [Business Type] ke liye ek management system launch kiya hai. *[Business Name]* ke sessions, billing aur roz ki income aap apne phone par dekh sakte hain, you don't need to depend on the staff's calculation.
+Hum ek software development team hain. Humne note kiya hai ke [Business Type] business owners ko apne products manage karne mein masla hota hai. We can build a custom system for *[Business Name]* as well, and next 3 to 4 months mein aapko saari cheezein ek jagah manage mil jayengi.
 
-Key features:
-• Live status and automatic session timers
-• Instant billing, discounts and receipts
-• Customer records and cashier shift management
-• Daily/monthly revenue reports
-• Activity log and role-based access (Owner/Manager/Cashier)
+*What we'll provide:*
+• Complete product listing of your inventory
+• All products added to your online store (with photos, prices, details)
+• Professional website where customers can browse products themselves
+• Live online payment system
+• Setup, product uploading and ongoing management, all handled by us
+• 3 months of maintenance included after delivery
 
-Launch offer: 6 months completely free, badle mein bas feedback aur ek testimonial. Agar samajh aaye to hi monthly charges, otherwise no payment.
+Is se aapko apne products manage karne ki zaroorat nahi, we will handle everything.
 
-Should I share the short demo?`;
+Should I share a short demo?`;
 
 export const splitLine = (l: string) => {
   let p = l.split("\t");
