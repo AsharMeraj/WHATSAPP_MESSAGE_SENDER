@@ -5,7 +5,7 @@ export const DEFAULT_COLS = ["Business Name", "Given Phone", "Business Type For 
 
 export const DEFAULT_TPL = `Asalam o Alaikum! Hope you are doing well.
 
-Hum ek software development team hain. Humne note kiya hai ke [Business Type] owners ko products manage karne mein masla hota hai. We can build a custom system for *[Business Name]*, aur 3 to 4 months mein aapki saari cheezein ek jagah manage ho jayengi.
+Hum ek software development team hain. Humne note kiya hai ke [Business Type] owners ko customers ki bohat queries handle karni parti hain, har product aur category ke baare mein, aur sab kuch WhatsApp par bhejna parta hai. We can build a proper website for *[Business Name]* jahan customer khud search kar ke saari details dekh sakta hai, aap bas link share karein. 3 to 4 months mein aapki saari cheezein ek jagah manage ho jayengi.
 
 *What we'll provide:*
 • Product listing & online store
