@@ -3,19 +3,17 @@ export type Mode = "app" | "web";
 
 export const DEFAULT_COLS = ["Business Name", "Given Phone", "Business Type For Copy", "Business Type", "Website", "Address"];
 
-export const DEFAULT_TPL = `Assalam o Alaikum! Hope you are doing well.
+export const DEFAULT_TPL = `Asalam o Alaikum! Hope you are doing well.
 
-Hum ek software development team hain. Humne note kiya hai ke [Business Type] business owners ko apne products manage karne mein masla hota hai. We can build a custom system for *[Business Name]* as well, and next 3 to 4 months mein aapko saari cheezein ek jagah manage mil jayengi.
+Hum ek software development team hain. Humne note kiya hai ke [Business Type] owners ko products manage karne mein masla hota hai. We can build a custom system for *[Business Name]*, aur 3 to 4 months mein aapki saari cheezein ek jagah manage ho jayengi.
 
 *What we'll provide:*
-• Complete product listing of your inventory
-• All products added to your online store (with photos, prices, details)
-• Professional website where customers can browse products themselves
-• Live online payment system
-• Setup, product uploading and ongoing management, all handled by us
-• 3 months of maintenance included after delivery
+• Product listing & online store
+• Live online payments
+• Full setup & management by us
+• 3 months maintenance included
 
-Is se aapko apne products manage karne ki zaroorat nahi, we will handle everything.
+Aapko kuch handle karne ki zaroorat nahi, we will handle everything.
 
 Should I share a short demo?`;
 
