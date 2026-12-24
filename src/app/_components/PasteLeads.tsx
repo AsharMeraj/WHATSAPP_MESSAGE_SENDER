@@ -17,6 +17,7 @@ export default function PasteLeads({ onAdd }: Props) {
 
   const handleSubmit = () => {
     if (!hasContent) return;
+
     onAdd(text);
     setText("");
   };
@@ -30,7 +31,6 @@ export default function PasteLeads({ onAdd }: Props) {
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-      {/* Compact Header */}
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-3">
         <div className="flex items-center gap-2">
           <label
@@ -39,6 +39,7 @@ export default function PasteLeads({ onAdd }: Props) {
           >
             Paste Leads
           </label>
+
           {hasContent && (
             <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-sm font-medium tabular-nums text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
               {lineCount} {lineCount === 1 ? "line" : "lines"}
@@ -57,7 +58,6 @@ export default function PasteLeads({ onAdd }: Props) {
         )}
       </div>
 
-      {/* Compact Textarea */}
       <div className="p-3.5">
         <textarea
           id="paste-leads-input"
@@ -66,12 +66,13 @@ export default function PasteLeads({ onAdd }: Props) {
           onKeyDown={handleKeyDown}
           rows={3}
           spellCheck={false}
-          placeholder={"Paste from Excel / Sheets...\nName\tPhone"}
+          placeholder={
+            "Paste from Excel / Sheets...\nBusiness Name\tGiven Phone\tBusiness Type\tAddress"
+          }
           className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 font-mono text-base leading-snug text-slate-900 placeholder:font-sans placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20"
         />
       </div>
 
-      {/* Compact Footer */}
       <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/40 px-4 py-2.5">
         <span className="text-sm text-slate-500">
           <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-xs font-medium text-slate-600">

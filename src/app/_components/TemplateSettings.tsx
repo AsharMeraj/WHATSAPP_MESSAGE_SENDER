@@ -29,41 +29,49 @@ export default function TemplateSettings({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const dynamicVars = cols
-    .map((c) => c.trim())
-    .filter((c) => c.length > 0);
+    .map((column) => column.trim())
+    .filter(Boolean);
 
-  const builtInVars = ["Business Name", "Phone"].filter(
+  const builtInVars = [
+    "Business Name",
+    "Given Phone",
+    "Business Type",
+    "Address",
+  ].filter(
     (builtin) =>
-      !dynamicVars.some((col) => col.toLowerCase() === builtin.toLowerCase())
+      !dynamicVars.some(
+        (column) => column.toLowerCase() === builtin.toLowerCase()
+      )
   );
 
   const allVariables = [...dynamicVars, ...builtInVars];
 
   const insertVariable = (variable: string) => {
     const token = `[${variable}]`;
-    const el = textareaRef.current;
+    const textarea = textareaRef.current;
 
-    if (!el) {
+    if (!textarea) {
       onTpl(tpl + token);
       return;
     }
 
-    const start = el.selectionStart ?? tpl.length;
-    const end = el.selectionEnd ?? tpl.length;
+    const start = textarea.selectionStart ?? tpl.length;
+    const end = textarea.selectionEnd ?? tpl.length;
+
     const nextValue = tpl.slice(0, start) + token + tpl.slice(end);
 
     onTpl(nextValue);
 
     requestAnimationFrame(() => {
-      el.focus();
-      const cursorPos = start + token.length;
-      el.setSelectionRange(cursorPos, cursorPos);
+      textarea.focus();
+
+      const cursorPosition = start + token.length;
+      textarea.setSelectionRange(cursorPosition, cursorPosition);
     });
   };
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-3">
         <div className="flex items-center gap-2.5">
           <label
@@ -72,6 +80,7 @@ export default function TemplateSettings({
           >
             Message Template
           </label>
+
           <span className="inline-flex items-center rounded-full bg-slate-200/70 px-2.5 py-0.5 text-sm font-medium tabular-nums text-slate-700">
             {tpl.length} chars
           </span>
@@ -80,7 +89,6 @@ export default function TemplateSettings({
         <span className="text-sm text-slate-500">Click chip to insert</span>
       </div>
 
-      {/* Body: Variable Pills + Template Textarea */}
       <div className="flex flex-col gap-3.5 p-4">
         <div className="flex flex-wrap items-center gap-1.5">
           {allVariables.map((variable) => (
@@ -101,14 +109,12 @@ export default function TemplateSettings({
           value={tpl}
           onChange={(e) => onTpl(e.target.value)}
           rows={5}
-          placeholder="Hi [Name], reaching out regarding [Business Name]..."
+          placeholder="Hi [Business Name], reaching out regarding your [Business Type]..."
           className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-3 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20"
         />
       </div>
 
-      {/* Footer Mapping & Delivery Settings (2-up + Full-width row for 35% sidebar) */}
       <div className="grid grid-cols-1 gap-3.5 border-t border-slate-100 bg-slate-50/40 px-4 py-3.5 sm:grid-cols-2">
-        {/* Name Column */}
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="name-col-select"
@@ -116,6 +122,7 @@ export default function TemplateSettings({
           >
             Name column
           </label>
+
           <div className="relative">
             <select
               id="name-col-select"
@@ -123,12 +130,13 @@ export default function TemplateSettings({
               onChange={(e) => onNameCol(Number(e.target.value))}
               className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pr-9 pl-3 text-base font-medium text-slate-900 shadow-2xs outline-none transition hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
             >
-              {cols.map((c, i) => (
-                <option key={i} value={i}>
-                  {c.trim() || `Column ${i + 1}`}
+              {cols.map((column, index) => (
+                <option key={index} value={index}>
+                  {column.trim() || `Column ${index + 1}`}
                 </option>
               ))}
             </select>
+
             <svg
               className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400"
               viewBox="0 0 16 16"
@@ -141,7 +149,6 @@ export default function TemplateSettings({
           </div>
         </div>
 
-        {/* Phone Column */}
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="phone-col-select"
@@ -149,6 +156,7 @@ export default function TemplateSettings({
           >
             Phone column
           </label>
+
           <div className="relative">
             <select
               id="phone-col-select"
@@ -156,12 +164,13 @@ export default function TemplateSettings({
               onChange={(e) => onPhoneCol(Number(e.target.value))}
               className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pr-9 pl-3 text-base font-medium text-slate-900 shadow-2xs outline-none transition hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
             >
-              {cols.map((c, i) => (
-                <option key={i} value={i}>
-                  {c.trim() || `Column ${i + 1}`}
+              {cols.map((column, index) => (
+                <option key={index} value={index}>
+                  {column.trim() || `Column ${index + 1}`}
                 </option>
               ))}
             </select>
+
             <svg
               className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400"
               viewBox="0 0 16 16"
@@ -174,7 +183,6 @@ export default function TemplateSettings({
           </div>
         </div>
 
-        {/* Delivery Mode (Full width on row 2 so label never truncates) */}
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <label
             htmlFor="delivery-mode-select"
@@ -182,6 +190,7 @@ export default function TemplateSettings({
           >
             Open in
           </label>
+
           <div className="relative">
             <select
               id="delivery-mode-select"
@@ -192,6 +201,7 @@ export default function TemplateSettings({
               <option value="app">WhatsApp Desktop app</option>
               <option value="web">WhatsApp Web</option>
             </select>
+
             <svg
               className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400"
               viewBox="0 0 16 16"

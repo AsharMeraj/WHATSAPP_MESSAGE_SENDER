@@ -15,6 +15,47 @@ import {
   toNumber,
 } from "./config/utils";
 
+const STORAGE_KEY = "wa-state-v2";
+
+const normalizeHeader = (value: string) =>
+  value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const isHeaderRow = (cells: string[]) => {
+  const normalized = cells.map(normalizeHeader);
+
+  const hasName = normalized.some((cell) =>
+    ["businessname", "name", "business"].includes(cell)
+  );
+
+  const hasPhone = normalized.some((cell) =>
+    ["givenphone", "phone", "phonenumber", "contact", "contactnumber"].includes(
+      cell
+    )
+  );
+
+  const hasBusinessType = normalized.some((cell) =>
+    ["businesstype", "businesstypeforcopy", "category", "type"].includes(cell)
+  );
+
+  const hasAddress = normalized.some((cell) =>
+    ["address", "location"].includes(cell)
+  );
+
+  return hasName && hasPhone && (hasBusinessType || hasAddress);
+};
+
+const getColumnIndex = (
+  cols: string[],
+  patterns: RegExp[],
+  fallback: number
+) => {
+  const index = cols.findIndex((column) =>
+    patterns.some((pattern) => pattern.test(column.trim()))
+  );
+
+  return index >= 0 ? index : fallback;
+};
+
 export default function Page() {
   const [cols, setCols] = useState<string[]>(DEFAULT_COLS);
   const [rows, setRows] = useState<Row[]>([]);
@@ -27,100 +68,168 @@ export default function Page() {
 
   useEffect(() => {
     try {
-      const s = JSON.parse(localStorage.getItem("wa-state") || "null");
-      if (s) {
-        setCols(s.cols);
-        setRows(s.rows);
-        setTpl(s.tpl);
-        setNameCol(s.nameCol);
-        setPhoneCol(s.phoneCol);
-        setMode(s.mode);
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+
+      if (saved) {
+        setCols(Array.isArray(saved.cols) ? saved.cols : DEFAULT_COLS);
+        setRows(Array.isArray(saved.rows) ? saved.rows : []);
+        setTpl(typeof saved.tpl === "string" ? saved.tpl : DEFAULT_TPL);
+        setNameCol(typeof saved.nameCol === "number" ? saved.nameCol : 0);
+        setPhoneCol(typeof saved.phoneCol === "number" ? saved.phoneCol : 1);
+        setMode(saved.mode === "web" ? "web" : "app");
       }
-    } catch {}
+    } catch {
+      // Ignore invalid saved state and use defaults.
+    }
+
     setLoaded(true);
   }, []);
 
   useEffect(() => {
     if (!loaded) return;
+
     try {
       localStorage.setItem(
-        "wa-state",
-        JSON.stringify({ cols, rows, tpl, nameCol, phoneCol, mode })
+        STORAGE_KEY,
+        JSON.stringify({
+          cols,
+          rows,
+          tpl,
+          nameCol,
+          phoneCol,
+          mode,
+        })
       );
-    } catch {}
+    } catch {
+      // Ignore localStorage errors.
+    }
   }, [cols, rows, tpl, nameCol, phoneCol, mode, loaded]);
 
   const addRows = (text: string) => {
     const lines = text
-      .split("\n")
-      .map((l) => l.trim())
+      .split(/\r?\n/)
+      .map((line) => line.trim())
       .filter(Boolean)
       .map(splitLine);
+
     if (!lines.length) return;
-    const isHeader = (p: string[]) =>
-      !p.some((c) => c.replace(/\s/g, "").match(/\d{8,}/));
+
     let newCols = cols;
     let data = lines;
-    if (isHeader(lines[0])) {
+
+    if (isHeaderRow(lines[0])) {
       if (rows.length === 0) {
         newCols = lines[0];
         setCols(newCols);
-        const pi = newCols.findIndex((c) => /phone|number|contact/i.test(c));
-        const ni = newCols.findIndex((c) => /name/i.test(c));
-        setPhoneCol(pi >= 0 ? pi : 1);
-        setNameCol(ni >= 0 ? ni : 0);
+
+        const nameIndex = getColumnIndex(
+          newCols,
+          [/business\s*name/i, /^name$/i],
+          0
+        );
+
+        const phoneIndex = getColumnIndex(
+          newCols,
+          [/phone/i, /number/i, /contact/i],
+          1
+        );
+
+        setNameCol(nameIndex);
+        setPhoneCol(phoneIndex);
       }
+
       data = lines.slice(1);
     }
+
+    if (!data.length) return;
+
     const start = Date.now();
-    setRows((r) => [
-      ...r,
-      ...data.map((p, i) => ({
-        id: start + i,
+
+    setRows((currentRows) => [
+      ...currentRows,
+      ...data.map((cells, index) => ({
+        id: start + index,
         sent: false,
-        cells: newCols.map((_, j) => p[j] || ""),
+        cells: newCols.map((_, columnIndex) => cells[columnIndex] || ""),
       })),
     ]);
   };
 
-  const updateCell = (id: number, j: number, v: string) =>
-    setRows((r) =>
-      r.map((x) =>
-        x.id === id
-          ? { ...x, cells: x.cells.map((c, k) => (k === j ? v : c)) }
-          : x
+  const updateCell = (id: number, columnIndex: number, value: string) =>
+    setRows((currentRows) =>
+      currentRows.map((row) =>
+        row.id === id
+          ? {
+              ...row,
+              cells: row.cells.map((cell, index) =>
+                index === columnIndex ? value : cell
+              ),
+            }
+          : row
       )
     );
 
-  const renameCol = (j: number, v: string) =>
-    setCols((cs) => cs.map((x, k) => (k === j ? v : x)));
-
-  const deleteCol = (j: number) => {
-    setCols((c) => c.filter((_, k) => k !== j));
-    setRows((r) =>
-      r.map((x) => ({ ...x, cells: x.cells.filter((_, k) => k !== j) }))
+  const renameCol = (columnIndex: number, value: string) =>
+    setCols((currentCols) =>
+      currentCols.map((column, index) =>
+        index === columnIndex ? value : column
+      )
     );
-    const fix = (s: number) => (j < s ? s - 1 : j === s ? 0 : s);
-    setNameCol(fix(nameCol));
-    setPhoneCol(fix(phoneCol));
+
+  const deleteCol = (columnIndex: number) => {
+    setCols((currentCols) =>
+      currentCols.filter((_, index) => index !== columnIndex)
+    );
+
+    setRows((currentRows) =>
+      currentRows.map((row) => ({
+        ...row,
+        cells: row.cells.filter((_, index) => index !== columnIndex),
+      }))
+    );
+
+    const fixIndex = (index: number) =>
+      columnIndex < index
+        ? index - 1
+        : columnIndex === index
+          ? 0
+          : index;
+
+    setNameCol(fixIndex(nameCol));
+    setPhoneCol(fixIndex(phoneCol));
   };
 
   const addCol = () => {
-    setCols((c) => [...c, "New Column"]);
-    setRows((r) => r.map((x) => ({ ...x, cells: [...x.cells, ""] })));
+    setCols((currentCols) => [...currentCols, "New Column"]);
+
+    setRows((currentRows) =>
+      currentRows.map((row) => ({
+        ...row,
+        cells: [...row.cells, ""],
+      }))
+    );
   };
 
   const addEmptyRow = () =>
-    setRows((r) => [
-      ...r,
-      { id: Date.now(), sent: false, cells: cols.map(() => "") },
+    setRows((currentRows) => [
+      ...currentRows,
+      {
+        id: Date.now(),
+        sent: false,
+        cells: cols.map(() => ""),
+      },
     ]);
 
-  const preview = rows.find((r) => r.id === previewId) || null;
+  const preview = rows.find((row) => row.id === previewId) || null;
+
   const previewMsg = preview
     ? buildMessage(tpl, preview.cells, cols, nameCol, phoneCol)
     : "";
-  const previewNum = preview ? toNumber(preview.cells[phoneCol] || "") : "";
+
+  const previewNum = preview
+    ? toNumber(preview.cells[phoneCol] || "")
+    : "";
+
   const previewUrl = preview
     ? mode === "app"
       ? `whatsapp://send?phone=${previewNum}&text=${encodeURIComponent(previewMsg)}`
@@ -129,17 +238,24 @@ export default function Page() {
 
   const send = () => {
     if (!preview) return;
-    setRows((r) =>
-      r.map((x) => (x.id === preview.id ? { ...x, sent: true } : x))
+
+    setRows((currentRows) =>
+      currentRows.map((row) =>
+        row.id === preview.id ? { ...row, sent: true } : row
+      )
     );
-    if (mode === "app") window.location.href = previewUrl;
-    else window.open(previewUrl, "wa");
+
+    if (mode === "app") {
+      window.location.href = previewUrl;
+    } else {
+      window.open(previewUrl, "wa");
+    }
+
     setPreviewId(null);
   };
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100/80 text-slate-800 lg:h-screen lg:overflow-hidden">
-      {/* Blue Top Header Bar */}
       <header className="shrink-0 bg-blue-600 px-4 py-3.5 text-white shadow-sm sm:px-6">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -158,6 +274,7 @@ export default function Page() {
                 />
               </svg>
             </div>
+
             <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
               WhatsApp Lead Sender
             </h1>
@@ -169,12 +286,11 @@ export default function Page() {
         </div>
       </header>
 
-      {/* Main 35% / 65% Full-Height Workspace */}
       <main className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col px-4 py-4 sm:px-6">
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(360px,30%)_minmax(0,1fr)]">
-          {/* Left Column (35%) */}
           <div className="flex flex-col gap-5 lg:h-full lg:overflow-y-auto lg:pr-1">
             <PasteLeads onAdd={addRows} />
+
             <TemplateSettings
               tpl={tpl}
               onTpl={setTpl}
@@ -188,7 +304,6 @@ export default function Page() {
             />
           </div>
 
-          {/* Right Column (65%): Full-Height Spreadsheet */}
           <div className="flex min-h-0 min-w-0 flex-col lg:h-full">
             <LeadsTable
               cols={cols}
@@ -200,7 +315,11 @@ export default function Page() {
               onClear={() => setRows([])}
               onCell={updateCell}
               onPreview={setPreviewId}
-              onDeleteRow={(id) => setRows((x) => x.filter((y) => y.id !== id))}
+              onDeleteRow={(id) =>
+                setRows((currentRows) =>
+                  currentRows.filter((row) => row.id !== id)
+                )
+              }
             />
           </div>
         </div>
@@ -208,7 +327,7 @@ export default function Page() {
 
       {preview && (
         <PreviewModal
-          name={preview.cells[nameCol]}
+          name={preview.cells[nameCol] || ""}
           number={previewNum}
           message={previewMsg}
           onCancel={() => setPreviewId(null)}
